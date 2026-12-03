@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<!-- saved from url=(0054)file:///C:/Users/Vigneshwaran%20S/Downloads/index.html -->
-<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f2744">
 <title>V CUBE INFRA SOLUTIONS</title>
@@ -36,10 +35,12 @@ td.ac{display:flex;gap:5px;align-items:center}td.ac select{width:auto;padding:5p
 #toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:20px;display:none;z-index:30}#toast.on{display:block}
 h2,h3{margin:.2em 0 .6em}
 </style></head><body>
-<div id="app"><header><button class="ic" onclick="document.body.classList.toggle('nav')">☰</button><span class="logo"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 3 36 12v16L20 37 4 28V12z" fill="#0b5cab"></path><path d="M20 3 36 12 20 21 4 12z" fill="#f59e0b"></path><path d="M20 21v16L4 28V12z" fill="#0f2744" opacity=".55"></path></svg><span><b>V CUBE</b><small>INFRA SOLUTIONS</small></span></span><span class="u">vigneshwaran</span></header><nav><a id="n_dash" onclick="go('dash')" class="on">Dashboard</a><a id="n_customers" onclick="go('customers')">Customers</a><a id="n_suppliers" onclick="go('suppliers')">Suppliers</a><a id="n_quotations" onclick="go('quotations')">Quotations</a><a id="n_boq" onclick="go('boq')">BOQ</a><a id="n_salesorders" onclick="go('salesorders')">Sales Orders</a><a id="n_purchaseorders" onclick="go('purchaseorders')">Purchase Orders</a><a id="n_invoices" onclick="go('invoices')">GST Invoices</a><a id="n_proformas" onclick="go('proformas')">Proforma Invoices</a><a id="n_receipts" onclick="go('receipts')">Payment Receipts</a><a id="n_workorders" onclick="go('workorders')">Work Orders</a><a id="n_projects" onclick="go('projects')">Projects</a><a id="n_expenses" onclick="go('expenses')">Project Costing</a><a id="n_inventory" onclick="go('inventory')">Inventory</a><a id="n_reports" onclick="go('reports')">Reports</a><a id="n_set" onclick="go('set')">Settings</a><a onclick="try{sessionStorage.clear()}catch(e){};U=null;login()">Sign out</a></nav><main id="main"><div class="bar"><h1>Dashboard</h1></div><div class="kp"><div class="card"><small>Invoiced (incl. GST)</small><b>₹0.00</b></div><div class="card"><small>Payments received</small><b>₹0.00</b></div><div class="card"><small>Receivables</small><b>₹0.00</b></div><div class="card"><small>Purchase orders</small><b>₹0.00</b></div><div class="card"><small>Project expenses</small><b>₹0.00</b></div><div class="card"><small>Open quotations</small><b>0</b></div><div class="card"><small>Active projects</small><b>0</b></div><div class="card"><small>Low-stock items</small><b>0</b></div></div><div class="card"><h3>Invoiced – last 6 months</h3><div class="ch"><div><i style="height:2px" title="₹0.00"></i>Jul</div><div><i style="height:2px" title="₹0.00"></i>Aug</div><div><i style="height:2px" title="₹0.00"></i>Sept</div><div><i style="height:2px" title="₹0.00"></i>Oct</div><div><i style="height:2px" title="₹0.00"></i>Nov</div><div><i style="height:2px" title="₹0.00"></i>Dec</div></div></div></main></div><div id="modal"></div><div id="toast"></div>
-<datalist id="st"><option value="Andhra Pradesh"></option><option value="Arunachal Pradesh"></option><option value="Assam"></option><option value="Bihar"></option><option value="Chhattisgarh"></option><option value="Goa"></option><option value="Gujarat"></option><option value="Haryana"></option><option value="Himachal Pradesh"></option><option value="Jharkhand"></option><option value="Karnataka"></option><option value="Kerala"></option><option value="Madhya Pradesh"></option><option value="Maharashtra"></option><option value="Manipur"></option><option value="Meghalaya"></option><option value="Mizoram"></option><option value="Nagaland"></option><option value="Odisha"></option><option value="Punjab"></option><option value="Rajasthan"></option><option value="Sikkim"></option><option value="Tamil Nadu"></option><option value="Telangana"></option><option value="Tripura"></option><option value="Uttar Pradesh"></option><option value="Uttarakhand"></option><option value="West Bengal"></option><option value="Delhi"></option><option value="Jammu and Kashmir"></option><option value="Ladakh"></option><option value="Puducherry"></option><option value="Chandigarh"></option></datalist>
-<script src="./V CUBE INFRA SOLUTIONS_files/jspdf.umd.min.js.download"></script>
-<script src="./V CUBE INFRA SOLUTIONS_files/jspdf.plugin.autotable.min.js.download"></script>
+<div id="app"></div><div id="modal"></div><div id="toast"></div>
+<datalist id="st"></datalist>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const toast=m=>{const t=$('toast');t.textContent=m;t.className='on';setTimeout(()=>t.className='',2500)};
@@ -65,21 +66,37 @@ projects:{t:'Projects',f:[['name','Project name'],['client','Customer','sel:cust
 expenses:{t:'Project Costing',f:[['date','Date','date'],['project','Project','sel:projects'],['cat','Category','opt:Material,Labour,Subcontract,Transport,Overheads,Other'],['desc','Description'],['amount','Amount ₹','number']],cols:['date','project','cat','desc','amount']},
 inventory:{t:'Inventory',f:[['name','Item name'],['sku','SKU / code'],['hsn','HSN / SAC'],['unit','Unit'],['stock','Stock qty','number'],['reorder','Reorder level','number'],['rate','Rate ₹','number'],['gst','GST %','number']],cols:['name','sku','unit','stock','rate']}};
 const CONV={quotations:['salesorders','proformas','invoices'],boq:['quotations'],salesorders:['invoices','proformas'],proformas:['invoices']};
-const K='vcube_v1';let D={};try{D=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
-D.seq=D.seq||{};D.users=D.users||[];D.co=D.co||{name:'V CUBE INFRA SOLUTIONS',gstin:'',state:'Karnataka',addr:'',phone:'',email:'',bank:''};Object.keys(M).forEach(k=>D[k]=D[k]||[]);
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){toast('Browser storage unavailable')}};
-const sha=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vc:'+s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const cfg=window.VCUBE_CONFIG||{},sb=cfg.SUPABASE_URL&&!/YOUR-/.test(cfg.SUPABASE_URL)&&window.supabase?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY):null;
+const DEF=()=>{const o={co:{name:'V CUBE INFRA SOLUTIONS',gstin:'',state:'Karnataka',addr:'',phone:'',email:'',bank:''},seq:{}};Object.keys(M).forEach(k=>o[k]=[]);return o};
+let D=DEF(),S={},ORG=null,dirty=false,busy=false,tm=null;
+const ind=t=>{const e=$('sy');if(e)e.textContent=t};
+const flat=()=>{const o={};Object.keys(M).forEach(k=>D[k].forEach(r=>o[k+'|'+r.id]={c:k,i:r.id,d:r}));o['settings|company']={c:'settings',i:'company',d:D.co};o['settings|seq']={c:'settings',i:'seq',d:D.seq};return o};
+const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
+async function loadAll(){const u=(await sb.auth.getUser()).data.user,{data:p,error:e}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
+if(e||!p||!p.org_id)throw new Error('Your login is not linked to the company yet. Ask the admin.');ORG=p.org_id;const nd=DEF();let from=0;
+for(;;){const{data,error}=await sb.from('app_records').select('collection,rec_id,data').order('created_at').order('id').range(from,from+999);if(error)throw error;
+data.forEach(x=>{if(x.collection=='settings')nd[x.rec_id=='seq'?'seq':'co']=x.data;else if(nd[x.collection])nd[x.collection].push(x.data)});if(data.length<1000)break;from+=1000}
+nd.co={...DEF().co,...nd.co};D=nd;S={};const f=flat();for(const k in f)S[k]=JSON.stringify(f[k].d)}
+function save(){dirty=true;ind('Saving…');clearTimeout(tm);tm=setTimeout(sync,300)}
+async function sync(){if(busy){tm=setTimeout(sync,500);return}busy=true;dirty=false;
+try{const f=flat(),s={},up=[],nw=[],del={},now=new Date().toISOString();let n=0;
+for(const k in f){const j=JSON.stringify(f[k].d);s[k]=j;if(S[k]===j)continue;const row={org_id:ORG,collection:f[k].c,rec_id:String(f[k].i),data:f[k].d,updated_at:now};k in S?up.push(row):nw.push({...row,created_at:new Date(Date.now()+n++).toISOString()})}
+for(const k in S)if(!(k in s)){const[c,...r]=k.split('|');(del[c]=del[c]||[]).push(r.join('|'))}
+const w=async a=>{for(const c of chunk(a,200)){const{error}=await sb.from('app_records').upsert(c,{onConflict:'org_id,collection,rec_id'});if(error)throw error}};
+await w(nw);await w(up);for(const c in del)for(const ids of chunk(del[c],100)){const{error}=await sb.from('app_records').delete().eq('org_id',ORG).eq('collection',c).in('rec_id',ids);if(error)throw error}
+S=s;ind(dirty?'Saving…':'Saved ✓')}catch(e){dirty=true;ind('⚠ Not saved');toast('Save failed: '+(e.message||e));setTimeout(sync,8000)}busy=false}
 let U=null,V='dash',CK,CID,LN=[];
 function nextNo(p){const d=new Date(),y=d.getFullYear()%100,s=d.getMonth()>2?y:y-1,fy=s+'-'+(s+1),k=p+fy;D.seq[k]=(D.seq[k]||0)+1;return`VCI/${p}/${fy}/${String(D.seq[k]).padStart(4,'0')}`}
 function calc(k,d){const ng=M[k].nogst;let s=0,t=0;(d.lines||[]).forEach(l=>{const a=(+l.q||0)*(+l.r||0);s+=a;if(!ng)t+=a*(+l.g||0)/100});const intra=(d.pos||'')===D.co.state;return{s,t,intra,cg:intra?t/2:0,ig:intra?0:t,tot:s+t}}
 /* ---------- auth & shell ---------- */
-function boot(){try{U=sessionStorage.getItem('vu')}catch(e){}U?shell():login()}
-function login(){const first=!D.users.length;$('app').innerHTML=`<div class="lg"><form class="card" onsubmit="return doLogin(event,${first})">${LOGO.replace('<span class="logo">','<span class="logo" style="color:var(--tx)">')}<h2>${first?'Create admin account':'Sign in'}</h2><label>Username<input name="u" required autocomplete="username"></label><label>Password<input name="p" type="password" minlength="6" required autocomplete="current-password"></label><button class="b">${first?'Create &amp; continue':'Sign in'}</button></form></div>`}
-async function doLogin(e,first){e.preventDefault();const f=new FormData(e.target),u=f.get('u').trim().toLowerCase(),p=await sha(f.get('p'));
-if(first){D.users.push({u,p});save()}else if(!D.users.find(x=>x.u==u&&x.p==p)){toast('Invalid username or password');return false}
-U=u;try{sessionStorage.setItem('vu',u)}catch(x){}shell();return false}
+async function boot(){if(!sb){$('app').innerHTML='<div class="lg"><div class="card"><h2>Setup needed</h2><p>Add your Supabase Project URL and Publishable key in <b>config.js</b>.</p></div></div>';return}
+const{data}=await sb.auth.getSession();if(data.session){try{U=data.session.user.email;await loadAll();shell();return}catch(e){await sb.auth.signOut();toast(e.message||'Could not load data')}}login()}
+function login(){$('app').innerHTML=`<div class="lg"><form class="card" onsubmit="return doLogin(event)">${LOGO.replace('<span class="logo">','<span class="logo" style="color:var(--tx)">')}<h2>Sign in</h2><label>Email<input name="u" type="email" required autocomplete="username"></label><label>Password<input name="p" type="password" required autocomplete="current-password"></label><button class="b">Sign in</button></form></div>`}
+async function doLogin(e){e.preventDefault();const f=new FormData(e.target),{data,error}=await sb.auth.signInWithPassword({email:f.get('u').trim(),password:f.get('p')});if(error){toast('Invalid email or password');return false}
+U=data.user.email;try{await loadAll()}catch(x){await sb.auth.signOut();toast(x.message||'Could not load data');return false}shell();return false}
+async function out(){await sb.auth.signOut();U=null;D=DEF();S={};login()}
 function shell(){const N=[['dash','Dashboard'],...Object.keys(M).map(k=>[k,M[k].t]),['reports','Reports'],['set','Settings']];
-$('app').innerHTML=`<header><button class="ic" onclick="document.body.classList.toggle('nav')">☰</button>${LOGO}<span class="u">${esc(U)}</span></header><nav>${N.map(([k,l])=>`<a id="n_${k}" onclick="go('${k}')">${l}</a>`).join('')}<a onclick="try{sessionStorage.clear()}catch(e){};U=null;login()">Sign out</a></nav><main id="main"></main>`;go(V)}
+$('app').innerHTML=`<header><button class="ic" onclick="document.body.classList.toggle('nav')">☰</button>${LOGO}<span class="u"><span id="sy"></span> ${esc(U)}</span></header><nav>${N.map(([k,l])=>`<a id="n_${k}" onclick="go('${k}')">${l}</a>`).join('')}<a onclick="out()">Sign out</a></nav><main id="main"></main>`;go(V)}
 function go(v){V=v;document.body.classList.remove('nav');document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.id=='n_'+v));v=='dash'?dash():v=='reports'?reports():v=='set'?settings():list(v)}
 /* ---------- lists ---------- */
 function val(m,c,r){if(c=='no')return r.no;if(c=='_t')return fm(calc(CK,r).tot);if(c=='party')return((D[m.pc].find(x=>x.id==r.party)||{}).name)||'';
@@ -134,10 +151,23 @@ $('main').innerHTML=`<div class="bar"><h1>Reports</h1><button class="b2" onclick
 function csv(){const s='Project,Budget,Income,Expenses,Profit\n'+window._r.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');dl('project-report.csv',s,'text/csv')}
 function dl(n,s,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click()}
 /* ---------- settings ---------- */
-function settings(){const c=D.co;$('main').innerHTML=`<div class="bar"><h1>Settings</h1></div><form class="card" onsubmit="return sc(event)"><h3>Company details (printed on PDFs)</h3><div class="g">${[['name','Company name'],['gstin','GSTIN'],['state','State (for CGST/SGST vs IGST)'],['phone','Phone'],['email','Email'],['addr','Address','area'],['bank','Bank details','area']].map(f=>fld(f,c[f[0]])).join('')}</div><button class="b">Save</button></form><br><div class="card"><h3>Users (max 3)</h3>${D.users.map(u=>`<div class="bar"><span style="flex:1">${esc(u.u)}</span>${u.u!=U?`<button class="x" onclick="D.users=D.users.filter(x=>x.u!='${u.u}');save();settings()">Remove</button>`:'(you)'}</div>`).join('')}${D.users.length<3?`<form class="bar" onsubmit="return au(event)"><input name="u" placeholder="Username" required style="width:160px"><input name="p" type="password" placeholder="Password (6+)" minlength="6" required style="width:160px"><button class="b">Add user</button></form>`:''}</div><br><div class="card"><h3>Backup &amp; restore</h3><p style="color:var(--mu)">Data is stored in this browser. Download a backup regularly.</p><button class="b" onclick="dl('vcube-backup-'+today()+'.json',JSON.stringify(D),'application/json')">Download backup</button> <label style="display:inline-block;margin-left:8px">Restore<input type="file" accept=".json" onchange="rs(this)"></label></div>`}
+function settings(){const c=D.co;$('main').innerHTML=`<div class="bar"><h1>Settings</h1></div><form class="card" onsubmit="return sc(event)"><h3>Company details (printed on PDFs)</h3><div class="g">${[['name','Company name'],['gstin','GSTIN'],['state','State (for CGST/SGST vs IGST)'],['phone','Phone'],['email','Email'],['addr','Address','area'],['bank','Bank details','area']].map(f=>fld(f,c[f[0]])).join('')}</div><button class="b">Save</button></form><br><div class="card"><h3>Users (max 3)</h3><div id="ul">Loading…</div><p style="color:var(--mu)">New users are added by the admin in Supabase → Authentication → Users. The database allows at most 3.</p><form class="bar" onsubmit="return cp(event)"><input name="p" type="password" placeholder="New password (8+)" minlength="8" required style="width:200px"><button class="b">Change my password</button></form></div><br><div class="card"><h3>Backup &amp; restore</h3><p style="color:var(--mu)">Data is stored online in your Supabase database. Keep downloading backups; restore lets you Merge or Replace.</p><button class="b" onclick="dl('vcube-backup-'+today()+'.json',JSON.stringify(exp()),'application/json')">Download backup</button> <label style="display:inline-block;margin-left:8px">Restore<input type="file" accept=".json" onchange="rs(this)"></label></div>`;lu()}
 function sc(e){e.preventDefault();const f=new FormData(e.target);for(const k of['name','gstin','state','phone','email','addr','bank'])D.co[k]=f.get(k);save();toast('Saved');return false}
-async function au(e){e.preventDefault();const f=new FormData(e.target);D.users.push({u:f.get('u').trim().toLowerCase(),p:await sha(f.get('p'))});save();settings();return false}
-function rs(i){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.co||!x.users)throw 0;if(confirm('Replace all current data with this backup?')){localStorage.setItem(K,JSON.stringify(x));location.reload()}}catch(e){toast('Invalid backup file')}};r.readAsText(i.files[0])}
+async function lu(){const{data}=await sb.from('profiles').select('email,full_name,role').order('email');const l=data||[];if($('ul'))$('ul').innerHTML=l.map(u=>`<div class="bar"><span style="flex:1">${esc(u.email||u.full_name)}</span><small>${esc(u.role||'')}</small></div>`).join('')+`<small>${l.length} of 3 users</small>`}
+async function cp(e){e.preventDefault();const{error}=await sb.auth.updateUser({password:new FormData(e.target).get('p')});toast(error?error.message:'Password changed');e.target.reset();return false}
+const exp=()=>{const o={app:'vcube',v:2,exported:new Date().toISOString()};['co','seq',...Object.keys(M)].forEach(k=>o[k]=D[k]);return o};
+let IMP=null;
+function rs(i){const fl=i.files[0];i.value='';if(!fl)return;const r=new FileReader();r.onload=()=>{let x;try{x=JSON.parse(r.result)}catch(e){return toast('Not a valid JSON file')}
+if(!x||typeof x!='object')return toast('Not a V CUBE backup');const inc={};let n=0;
+Object.keys(M).forEach(k=>{inc[k]=Array.isArray(x[k])?x[k].filter(o=>o&&typeof o=='object'&&!Array.isArray(o)).map(o=>({...o,id:o.id?String(o.id):uid()})):[];n+=inc[k].length});
+if(!n&&!(x.co&&typeof x.co=='object'))return toast('This does not look like a V CUBE backup');
+IMP={inc,co:x.co&&typeof x.co=='object'?x.co:{},seq:x.seq&&typeof x.seq=='object'?x.seq:{}};
+$('modal').innerHTML=`<div class="card"><h2>Import backup</h2><p>File contains: ${esc(Object.keys(M).filter(k=>inc[k].length).map(k=>M[k].t+' '+inc[k].length).join(', ')||'company details only')}</p><p style="color:var(--mu)">A safety copy of your current online data is downloaded first. Login users inside old backups are ignored; logins are managed by Supabase.</p><div class="act"><button class="b2" onclick="cl()">Cancel</button><button class="b" onclick="imp(0)">Merge (add missing, keep existing)</button><button class="x" onclick="imp(1)">Replace all</button></div></div>`;$('modal').className='on'};r.readAsText(fl)}
+function imp(rep){if(rep&&!confirm('Replace ALL online data with this file?'))return;dl('pre-import-backup-'+today()+'.json',JSON.stringify(exp()),'application/json');
+Object.keys(M).forEach(k=>{const ids=new Set(D[k].map(r=>r.id));D[k]=rep?IMP.inc[k]:D[k].concat(IMP.inc[k].filter(r=>!ids.has(r.id)))});
+Object.keys(IMP.co).forEach(k=>{if(typeof IMP.co[k]=='string'&&(rep||!D.co[k]))D.co[k]=IMP.co[k]});
+Object.keys(IMP.seq).forEach(k=>{D.seq[k]=Math.max(+D.seq[k]||0,+IMP.seq[k]||0)});save();cl();toast('Import complete');go(V)}
+addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState=='visible'&&U&&!dirty&&!busy&&$('modal').className!='on'){try{await loadAll();go(V)}catch(e){}}});
 boot();
-</script>
-</body></html>
+</script></body></html>
