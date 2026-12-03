@@ -74,7 +74,7 @@ const flat=()=>{const o={};Object.keys(M).forEach(k=>D[k].forEach(r=>o[k+'|'+r.i
 const chunk=(a,n)=>{const o=[];for(let i=0;i<a.length;i+=n)o.push(a.slice(i,i+n));return o};
 async function loadAll(){const u=(await sb.auth.getUser()).data.user,{data:p,error:e}=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();
 if(e||!p||!p.organization_id)throw new Error('Your login is not linked to the company yet. Ask the admin.');ORG=p.organization_id;
-for(;;){const{data,error}=await sb.from('app_records').select('collection,rec_id,data').order('created_at').order('id').range(from,from+999);if(error)throw error;
+const nd=DEF();let from=0;for(;;){const{data,error}=await sb.from('app_records').select('collection,rec_id,data').order('created_at').order('id').range(from,from+999);if(error)throw error;
 data.forEach(x=>{if(x.collection=='settings')nd[x.rec_id=='seq'?'seq':'co']=x.data;else if(nd[x.collection])nd[x.collection].push(x.data)});if(data.length<1000)break;from+=1000}
 nd.co={...DEF().co,...nd.co};D=nd;S={};const f=flat();for(const k in f)S[k]=JSON.stringify(f[k].d)}
 function save(){dirty=true;ind('Saving…');clearTimeout(tm);tm=setTimeout(sync,300)}
