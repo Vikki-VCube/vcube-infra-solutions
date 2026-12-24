@@ -128,9 +128,33 @@ m.f.forEach(([k,,t])=>{const v=f.get(k);r[k]=t=='number'?+v||0:v});
 if(m.doc)r.lines=LN.filter(l=>l.d||+l.r);if(m.pref&&!r.no)r.no=nextNo(m.pref);if(!CID)D[CK].push(r);save();cl();list(CK);return false}
 /* ---------- PDF ---------- */
 const W=n=>{const a='One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '),b='_ _ Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' '),f=x=>x<20?a[x-1]||'':b[x/10|0]+(x%10?' '+a[x%10-1]:''),g=x=>(x>99?a[(x/100|0)-1]+' Hundred '+f(x%100):f(x)).trim();let r=Math.round(n*100),p=r%100,x=(r-p)/100;const o=[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']].map(([v,l])=>{const q=Math.floor(x/v);x%=v;return q?g(q)+' '+l:''});o.push(g(x));return'Rupees '+(o.filter(Boolean).join(' ')||'Zero')+(p?' and '+f(p)+' Paise':'')+' Only'};
-function pdf(k,id){const m=M[k],d=D[k].find(x=>x.id==id),c=D.co,t=calc(k,d),pa=D[m.pc].find(x=>x.id==d.party)||{},pr=D.projects.find(x=>x.id==d.project),P=new jspdf.jsPDF(),R=n=>'Rs. '+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-P.setFillColor(15,39,68);P.rect(0,0,210,30,'F');P.setFillColor(245,158,11);P.rect(10,7,16,16,'F');P.setTextColor(15,39,68);P.setFontSize(12);P.setFont(undefined,'bold');P.text('V3',13.5,18);
-P.setTextColor(255);P.setFontSize(15);P.text(c.name,30,13);P.setFontSize(8);P.setFont(undefined,'normal');P.text([c.addr,['GSTIN: '+c.gstin,c.phone,c.email].filter(Boolean).join('  |  ')].filter(Boolean),30,18);
+function const PDF_LOGO = new Image();
+PDF_LOGO.src = 'logo.png';
+
+function addPdfLogo(P) {
+  if (!PDF_LOGO.complete || !PDF_LOGO.naturalWidth) return;
+
+  const props = P.getImageProperties(PDF_LOGO);
+  const maxW = 18;
+  const maxH = 18;
+  const scale = Math.min(maxW / props.width, maxH / props.height);
+
+  const w = props.width * scale;
+  const h = props.height * scale;
+
+  P.addImage(PDF_LOGO, 'PNG', 10, 6, w, h);
+}
+  pdf(k,id){const m=M[k],d=D[k].find(x=>x.id==id),c=D.co,t=calc(k,d),pa=D[m.pc].find(x=>x.id==d.party)||{},pr=D.projects.find(x=>x.id==d.project),P=new jspdf.jsPDF(),R=n=>'Rs. '+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+P.setFillColor(15,39,68);
+P.rect(0,0,210,30,'F');
+
+addPdfLogo(P);
+
+P.setTextColor(255);
+P.setFontSize(15);
+P.setFont(undefined,'bold');
+P.text(c.name,32,13);
+P.setFontSize(8);P.setFont(undefined,'normal');P.text([c.addr,['GSTIN: '+c.gstin,c.phone,c.email].filter(Boolean).join('  |  ')].filter(Boolean),30,18);
 P.setTextColor(15,39,68);P.setFontSize(14);P.setFont(undefined,'bold');P.text(m.dt,200,40,{align:'right'});P.setFontSize(9);P.setFont(undefined,'normal');
 P.text([`No: ${d.no}`,`Date: ${d.date}`,pr?`Project: ${pr.name}`:'',`Place of supply: ${d.pos||''}`].filter(Boolean),200,46,{align:'right'});
 P.text([(m.pc=='suppliers'?'Supplier:':'Bill to:'),pa.name||'',...(pa.address?pa.address.split('\n'):[]),pa.gstin?'GSTIN: '+pa.gstin:''].filter(Boolean),12,40);
