@@ -340,7 +340,7 @@ const PDF_LOGO_READY = new Promise(resolve => {
   PDF_LOGO.onerror = () => resolve(false);
 });
 
-PDF_LOGO.src = 'logo.png';
+PDF_LOGO.src = '/Logo.png';
 
 async function pdf(k,id) {
   await PDF_LOGO_READY;
