@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f2744">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f2744">
 <title>V CUBE INFRA SOLUTIONS</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--tx:#1b2433;--mu:#64708a;--pr:#0b5cab;--ac:#f59e0b;--bd:#e2e7f0;--sb:#0f2744;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -179,7 +179,7 @@ async function pdf(k,id) {
   P.setFont(undefined,'normal');
   P.text(
     [c.addr, ['GSTIN: '+c.gstin,c.phone,c.email].filter(Boolean).join('  |  ')].filter(Boolean),
-    30,18
+    35,18
   );
 
   P.setTextColor(15,39,68);
@@ -260,4 +260,7 @@ async function pdf(k,id) {
 
   P.save(d.no.replace(/\//g,'-')+'.pdf');
 }
-
+boot();
+</script>
+</body>
+</html>
