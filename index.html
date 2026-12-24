@@ -128,70 +128,136 @@ m.f.forEach(([k,,t])=>{const v=f.get(k);r[k]=t=='number'?+v||0:v});
 if(m.doc)r.lines=LN.filter(l=>l.d||+l.r);if(m.pref&&!r.no)r.no=nextNo(m.pref);if(!CID)D[CK].push(r);save();cl();list(CK);return false}
 /* ---------- PDF ---------- */
 const W=n=>{const a='One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen'.split(' '),b='_ _ Twenty Thirty Forty Fifty Sixty Seventy Eighty Ninety'.split(' '),f=x=>x<20?a[x-1]||'':b[x/10|0]+(x%10?' '+a[x%10-1]:''),g=x=>(x>99?a[(x/100|0)-1]+' Hundred '+f(x%100):f(x)).trim();let r=Math.round(n*100),p=r%100,x=(r-p)/100;const o=[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']].map(([v,l])=>{const q=Math.floor(x/v);x%=v;return q?g(q)+' '+l:''});o.push(g(x));return'Rupees '+(o.filter(Boolean).join(' ')||'Zero')+(p?' and '+f(p)+' Paise':'')+' Only'};
-function const PDF_LOGO = new Image();
+
+const PDF_LOGO = new Image();
+
+const PDF_LOGO_READY = new Promise(resolve => {
+  PDF_LOGO.onload = () => resolve(true);
+  PDF_LOGO.onerror = () => resolve(false);
+});
+
 PDF_LOGO.src = 'logo.png';
 
-function addPdfLogo(P) {
-  if (!PDF_LOGO.complete || !PDF_LOGO.naturalWidth) return;
+async function pdf(k,id) {
+  await PDF_LOGO_READY;
 
-  const props = P.getImageProperties(PDF_LOGO);
-  const maxW = 18;
-  const maxH = 18;
-  const scale = Math.min(maxW / props.width, maxH / props.height);
+  const m = M[k],
+    d = D[k].find(x => x.id == id),
+    c = D.co,
+    t = calc(k,d),
+    pa = D[m.pc].find(x => x.id == d.party) || {},
+    pr = D.projects.find(x => x.id == d.project),
+    P = new jspdf.jsPDF(),
+    R = n => 'Rs. ' + (+n || 0).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
 
-  const w = props.width * scale;
-  const h = props.height * scale;
+  P.setFillColor(15,39,68);
+  P.rect(0,0,210,30,'F');
 
-  P.addImage(PDF_LOGO, 'PNG', 10, 6, w, h);
+  if (PDF_LOGO.naturalWidth) {
+    const props = P.getImageProperties(PDF_LOGO);
+    const scale = Math.min(18 / props.width, 18 / props.height);
+
+    P.addImage(
+      PDF_LOGO,
+      'PNG',
+      10,
+      6,
+      props.width * scale,
+      props.height * scale
+    );
+  }
+
+  P.setTextColor(255);
+  P.setFontSize(15);
+  P.setFont(undefined,'bold');
+  P.text(c.name,35,13);
+
+  P.setFontSize(8);
+  P.setFont(undefined,'normal');
+  P.text(
+    [c.addr, ['GSTIN: '+c.gstin,c.phone,c.email].filter(Boolean).join('  |  ')].filter(Boolean),
+    30,18
+  );
+
+  P.setTextColor(15,39,68);
+  P.setFontSize(14);
+  P.setFont(undefined,'bold');
+  P.text(m.dt,200,40,{align:'right'});
+
+  P.setFontSize(9);
+  P.setFont(undefined,'normal');
+  P.text(
+    [`No: ${d.no}`,`Date: ${d.date}`,pr?`Project: ${pr.name}`:'',`Place of supply: ${d.pos||''}`].filter(Boolean),
+    200,46,{align:'right'}
+  );
+
+  P.text(
+    [(m.pc=='suppliers'?'Supplier:':'Bill to:'),pa.name||'',...(pa.address?pa.address.split('\n'):[]),pa.gstin?'GSTIN: '+pa.gstin:''].filter(Boolean),
+    12,40
+  );
+
+  const ng = m.nogst;
+
+  P.autoTable({
+    startY:70,
+    head:[['#','Description','HSN/SAC','Qty','Unit','Rate',...(ng?[]:['GST%']),'Amount']],
+    body:d.lines.map((l,i)=>[
+      i+1,l.d,l.hsn,l.q,l.u,R(l.r),...(ng?[]:[l.g+'%']),R(l.q*l.r)
+    ]),
+    headStyles:{fillColor:[11,92,171]},
+    styles:{fontSize:8.5},
+    columnStyles:{1:{cellWidth:'auto'}}
+  });
+
+  let y = P.lastAutoTable.finalY + 4;
+  const T = [['Sub-total',R(t.s)]];
+
+  if (!ng) {
+    t.intra
+      ? T.push(['CGST',R(t.cg)],['SGST',R(t.cg)])
+      : T.push(['IGST',R(t.ig)]);
+  }
+
+  T.push(['Total',R(t.tot)]);
+
+  P.autoTable({
+    startY:y,
+    body:T,
+    theme:'plain',
+    margin:{left:120},
+    styles:{fontSize:9.5,halign:'right'},
+    columnStyles:{0:{fontStyle:'bold'}}
+  });
+
+  y = P.lastAutoTable.finalY + 6;
+
+  if (y > 240) {
+    P.addPage();
+    y = 20;
+  }
+
+  P.setFontSize(9);
+  P.text(W(t.tot),12,y);
+  y += 8;
+
+  if (c.bank) {
+    P.setFont(undefined,'bold');
+    P.text('Bank details',12,y);
+    P.setFont(undefined,'normal');
+    P.text(c.bank.split('\n'),12,y+5);
+    y += 5 + 5*c.bank.split('\n').length;
+  }
+
+  if (d.notes) {
+    P.text(P.splitTextToSize('Notes / terms: '+d.notes,120),12,y+4);
+  }
+
+  P.text('For '+c.name,200,y+4,{align:'right'});
+  P.text('Authorised signatory',200,y+22,{align:'right'});
+
+  P.save(d.no.replace(/\//g,'-')+'.pdf');
 }
-  pdf(k,id){const m=M[k],d=D[k].find(x=>x.id==id),c=D.co,t=calc(k,d),pa=D[m.pc].find(x=>x.id==d.party)||{},pr=D.projects.find(x=>x.id==d.project),P=new jspdf.jsPDF(),R=n=>'Rs. '+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
-P.setFillColor(15,39,68);
-P.rect(0,0,210,30,'F');
 
-addPdfLogo(P);
-
-P.setTextColor(255);
-P.setFontSize(15);
-P.setFont(undefined,'bold');
-P.text(c.name,32,13);
-P.setFontSize(8);P.setFont(undefined,'normal');P.text([c.addr,['GSTIN: '+c.gstin,c.phone,c.email].filter(Boolean).join('  |  ')].filter(Boolean),30,18);
-P.setTextColor(15,39,68);P.setFontSize(14);P.setFont(undefined,'bold');P.text(m.dt,200,40,{align:'right'});P.setFontSize(9);P.setFont(undefined,'normal');
-P.text([`No: ${d.no}`,`Date: ${d.date}`,pr?`Project: ${pr.name}`:'',`Place of supply: ${d.pos||''}`].filter(Boolean),200,46,{align:'right'});
-P.text([(m.pc=='suppliers'?'Supplier:':'Bill to:'),pa.name||'',...(pa.address?pa.address.split('\n'):[]),pa.gstin?'GSTIN: '+pa.gstin:''].filter(Boolean),12,40);
-const ng=m.nogst;P.autoTable({startY:70,head:[['#','Description','HSN/SAC','Qty','Unit','Rate',...(ng?[]:['GST%']),'Amount']],body:d.lines.map((l,i)=>[i+1,l.d,l.hsn,l.q,l.u,R(l.r),...(ng?[]:[l.g+'%']),R(l.q*l.r)]),headStyles:{fillColor:[11,92,171]},styles:{fontSize:8.5},columnStyles:{1:{cellWidth:'auto'}}});
-let y=P.lastAutoTable.finalY+4;const T=[['Sub-total',R(t.s)]];if(!ng)t.intra?T.push(['CGST',R(t.cg)],['SGST',R(t.cg)]):T.push(['IGST',R(t.ig)]);T.push(['Total',R(t.tot)]);
-P.autoTable({startY:y,body:T,theme:'plain',margin:{left:120},styles:{fontSize:9.5,halign:'right'},columnStyles:{0:{fontStyle:'bold'}}});y=P.lastAutoTable.finalY+6;if(y>240){P.addPage();y=20}
-P.setFontSize(9);P.text(W(t.tot),12,y);y+=8;if(c.bank){P.setFont(undefined,'bold');P.text('Bank details',12,y);P.setFont(undefined,'normal');P.text(c.bank.split('\n'),12,y+5);y+=5+5*c.bank.split('\n').length}
-if(d.notes)P.text(P.splitTextToSize('Notes / terms: '+d.notes,120),12,y+4);P.text('For '+c.name,200,y+4,{align:'right'});P.text('Authorised signatory',200,y+22,{align:'right'});P.save(d.no.replace(/\//g,'-')+'.pdf')}
-/* ---------- dashboard & reports ---------- */
-const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
-const pf=p=>({inc:sum(D.receipts.filter(r=>r.project==p.id),r=>r.amount),ex:sum(D.expenses.filter(e=>e.project==p.id),e=>e.amount)+sum(D.purchaseorders.filter(d=>d.project==p.id),d=>calc('purchaseorders',d).tot)});
-function dash(){CK='invoices';const inv=sum(D.invoices,d=>calc('invoices',d).tot),rc=sum(D.receipts,r=>r.amount),po=sum(D.purchaseorders,d=>calc('purchaseorders',d).tot),ex=sum(D.expenses,e=>e.amount),low=D.inventory.filter(i=>i.stock<=i.reorder).length,n=new Date(),ms=[];
-for(let i=5;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,1),key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');ms.push([d.toLocaleString('en-IN',{month:'short'}),sum(D.invoices.filter(x=>(x.date||'').slice(0,7)==key),x=>calc('invoices',x).tot)])}
-const mx=Math.max(1,...ms.map(x=>x[1])),K=(l,v)=>`<div class="card"><small>${l}</small><b>${v}</b></div>`;
-$('main').innerHTML=`<div class="bar"><h1>Dashboard</h1></div><div class="kp">${K('Invoiced (incl. GST)',fm(inv))}${K('Payments received',fm(rc))}${K('Receivables',fm(inv-rc))}${K('Purchase orders',fm(po))}${K('Project expenses',fm(ex))}${K('Open quotations',D.quotations.filter(q=>q.status=='Draft'||q.status=='Sent').length)}${K('Active projects',D.projects.filter(p=>p.status=='Active').length)}${K('Low-stock items',low)}</div><div class="card"><h3>Invoiced – last 6 months</h3><div class="ch">${ms.map(([l,v])=>`<div><i style="height:${Math.round(v/mx*110)+2}px" title="${fm(v)}"></i>${l}</div>`).join('')}</div></div>`}
-function reports(){CK='invoices';const rows=D.projects.map(p=>{const f=pf(p);return[p.name,p.budget||0,f.inc,f.ex,f.inc-f.ex]}),g=(k,x)=>sum(D[k],d=>calc(k,d)[x]);
-$('main').innerHTML=`<div class="bar"><h1>Reports</h1><button class="b2" onclick="csv()">Export CSV</button></div><div class="card sc"><h3>Project-wise income &amp; expense</h3><table><thead><tr><th>Project</th><th>Budget</th><th>Income (receipts)</th><th>Expenses</th><th>Profit / loss</th><th>Budget used</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${fm(r[1])}</td><td>${fm(r[2])}</td><td>${fm(r[3])}</td><td style="color:${r[4]<0?'#d33':'#168a4a'}">${fm(r[4])}</td><td>${r[1]?Math.round(r[3]/r[1]*100)+'%':'–'}</td></tr>`).join('')||'<tr><td colspan="6">No projects yet</td></tr>'}</tbody></table><small style="color:var(--mu)">Expenses = project-costing entries + purchase orders tagged to the project.</small></div><br><div class="card sc"><h3>GST summary</h3><table><thead><tr><th></th><th>CGST</th><th>SGST</th><th>IGST</th><th>Total GST</th></tr></thead><tbody><tr><td>Output (sales invoices)</td><td>${fm(g('invoices','cg'))}</td><td>${fm(g('invoices','cg'))}</td><td>${fm(g('invoices','ig'))}</td><td>${fm(g('invoices','t'))}</td></tr><tr><td>Input (purchase orders)</td><td>${fm(g('purchaseorders','cg'))}</td><td>${fm(g('purchaseorders','cg'))}</td><td>${fm(g('purchaseorders','ig'))}</td><td>${fm(g('purchaseorders','t'))}</td></tr></tbody></table></div>`;window._r=rows}
-function csv(){const s='Project,Budget,Income,Expenses,Profit\n'+window._r.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');dl('project-report.csv',s,'text/csv')}
-function dl(n,s,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([s],{type:t}));a.download=n;a.click()}
-/* ---------- settings ---------- */
-function settings(){const c=D.co;$('main').innerHTML=`<div class="bar"><h1>Settings</h1></div><form class="card" onsubmit="return sc(event)"><h3>Company details (printed on PDFs)</h3><div class="g">${[['name','Company name'],['gstin','GSTIN'],['state','State (for CGST/SGST vs IGST)'],['phone','Phone'],['email','Email'],['addr','Address','area'],['bank','Bank details','area']].map(f=>fld(f,c[f[0]])).join('')}</div><button class="b">Save</button></form><br><div class="card"><h3>Users (max 3)</h3><div id="ul">Loading…</div><p style="color:var(--mu)">New users are added by the admin in Supabase → Authentication → Users. The database allows at most 3.</p><form class="bar" onsubmit="return cp(event)"><input name="p" type="password" placeholder="New password (8+)" minlength="8" required style="width:200px"><button class="b">Change my password</button></form></div><br><div class="card"><h3>Backup &amp; restore</h3><p style="color:var(--mu)">Data is stored online in your Supabase database. Keep downloading backups; restore lets you Merge or Replace.</p><button class="b" onclick="dl('vcube-backup-'+today()+'.json',JSON.stringify(exp()),'application/json')">Download backup</button> <label style="display:inline-block;margin-left:8px">Restore<input type="file" accept=".json" onchange="rs(this)"></label></div>`;lu()}
-function sc(e){e.preventDefault();const f=new FormData(e.target);for(const k of['name','gstin','state','phone','email','addr','bank'])D.co[k]=f.get(k);save();toast('Saved');return false}
-async function lu(){const{data}=await sb.from('profiles').select('email,full_name,role').order('email');const l=data||[];if($('ul'))$('ul').innerHTML=l.map(u=>`<div class="bar"><span style="flex:1">${esc(u.email||u.full_name)}</span><small>${esc(u.role||'')}</small></div>`).join('')+`<small>${l.length} of 3 users</small>`}
-async function cp(e){e.preventDefault();const{error}=await sb.auth.updateUser({password:new FormData(e.target).get('p')});toast(error?error.message:'Password changed');e.target.reset();return false}
-const exp=()=>{const o={app:'vcube',v:2,exported:new Date().toISOString()};['co','seq',...Object.keys(M)].forEach(k=>o[k]=D[k]);return o};
-let IMP=null;
-function rs(i){const fl=i.files[0];i.value='';if(!fl)return;const r=new FileReader();r.onload=()=>{let x;try{x=JSON.parse(r.result)}catch(e){return toast('Not a valid JSON file')}
-if(!x||typeof x!='object')return toast('Not a V CUBE backup');const inc={};let n=0;
-Object.keys(M).forEach(k=>{inc[k]=Array.isArray(x[k])?x[k].filter(o=>o&&typeof o=='object'&&!Array.isArray(o)).map(o=>({...o,id:o.id?String(o.id):uid()})):[];n+=inc[k].length});
-if(!n&&!(x.co&&typeof x.co=='object'))return toast('This does not look like a V CUBE backup');
-IMP={inc,co:x.co&&typeof x.co=='object'?x.co:{},seq:x.seq&&typeof x.seq=='object'?x.seq:{}};
-$('modal').innerHTML=`<div class="card"><h2>Import backup</h2><p>File contains: ${esc(Object.keys(M).filter(k=>inc[k].length).map(k=>M[k].t+' '+inc[k].length).join(', ')||'company details only')}</p><p style="color:var(--mu)">A safety copy of your current online data is downloaded first. Login users inside old backups are ignored; logins are managed by Supabase.</p><div class="act"><button class="b2" onclick="cl()">Cancel</button><button class="b" onclick="imp(0)">Merge (add missing, keep existing)</button><button class="x" onclick="imp(1)">Replace all</button></div></div>`;$('modal').className='on'};r.readAsText(fl)}
-function imp(rep){if(rep&&!confirm('Replace ALL online data with this file?'))return;dl('pre-import-backup-'+today()+'.json',JSON.stringify(exp()),'application/json');
-Object.keys(M).forEach(k=>{const ids=new Set(D[k].map(r=>r.id));D[k]=rep?IMP.inc[k]:D[k].concat(IMP.inc[k].filter(r=>!ids.has(r.id)))});
-Object.keys(IMP.co).forEach(k=>{if(typeof IMP.co[k]=='string'&&(rep||!D.co[k]))D.co[k]=IMP.co[k]});
-Object.keys(IMP.seq).forEach(k=>{D.seq[k]=Math.max(+D.seq[k]||0,+IMP.seq[k]||0)});save();cl();toast('Import complete');go(V)}
-addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
-document.addEventListener('visibilitychange',async()=>{if(document.visibilityState=='visible'&&U&&!dirty&&!busy&&$('modal').className!='on'){try{await loadAll();go(V)}catch(e){}}});
-boot();
-</script></body></html>
