@@ -98,6 +98,210 @@ async function out(){await sb.auth.signOut();U=null;D=DEF();S={};login()}
 function shell(){const N=[['dash','Dashboard'],...Object.keys(M).map(k=>[k,M[k].t]),['reports','Reports'],['set','Settings']];
 $('app').innerHTML=`<header><button class="ic" onclick="document.body.classList.toggle('nav')">☰</button>${LOGO}<span class="u"><span id="sy"></span> ${esc(U)}</span></header><nav>${N.map(([k,l])=>`<a id="n_${k}" onclick="go('${k}')">${l}</a>`).join('')}<a onclick="out()">Sign out</a></nav><main id="main"></main>`;go(V)}
 function go(v){V=v;document.body.classList.remove('nav');document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.id=='n_'+v));v=='dash'?dash():v=='reports'?reports():v=='set'?settings():list(v)}
+
+/* ---------- dashboard, reports & settings ---------- */
+
+function dash(){
+  const sales=D.invoices.reduce((s,r)=>s+calc('invoices',r).tot,0);
+  const purchases=D.purchaseorders.reduce((s,r)=>s+calc('purchaseorders',r).tot,0);
+  const expenses=D.expenses.reduce((s,r)=>s+(+r.amount||0),0);
+  const received=D.receipts.reduce((s,r)=>s+(+r.amount||0),0);
+  const outstanding=D.invoices.reduce((s,r)=>{
+    const paid=D.receipts.filter(x=>x.ref===r.no)
+      .reduce((a,x)=>a+(+x.amount||0),0);
+    return s+Math.max(0,calc('invoices',r).tot-paid);
+  },0);
+  const active=D.projects.filter(p=>p.status==='Active').length;
+
+  const cards=[
+    ['Total Sales',fm(sales)],
+    ['Total Purchases',fm(purchases)],
+    ['Total Expenses',fm(expenses)],
+    ['Outstanding Payments',fm(outstanding)],
+    ['Payments Received',fm(received)],
+    ['Active Projects',active]
+  ];
+
+  const recent=[
+    ...D.quotations.map(r=>({...r,_type:'Quotation'})),
+    ...D.invoices.map(r=>({...r,_type:'Invoice'}))
+  ].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);
+
+  $('main').innerHTML=`
+    <div class="bar"><h1>Dashboard</h1></div>
+    <div class="kp">
+      ${cards.map(([a,b])=>`
+        <div class="card">
+          <small>${a}</small>
+          <b>${b}</b>
+        </div>`).join('')}
+    </div>
+    <div class="card">
+      <h3>Recent Quotations & Invoices</h3>
+      <div class="sc">
+        <table>
+          <thead><tr><th>Type</th><th>Document No.</th><th>Date</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>
+          <tbody>
+            ${recent.map(r=>{
+              const k=r._type==='Invoice'?'invoices':'quotations';
+              const p=D.customers.find(x=>x.id===r.party)||{};
+              return `<tr>
+                <td>${r._type}</td>
+                <td>${esc(r.no)}</td>
+                <td>${esc(r.date)}</td>
+                <td>${esc(p.name||'')}</td>
+                <td>${esc(r.status||'')}</td>
+                <td>${fm(calc(k,r).tot)}</td>
+              </tr>`;
+            }).join('')||'<tr><td colspan="6">No documents yet</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function reports(){
+  const total=(k)=>D[k].reduce((s,r)=>{
+    if(M[k].doc)return s+calc(k,r).tot;
+    return s+(+r.amount||0);
+  },0);
+
+  const rows=(k,fields)=>{
+    return D[k].map(r=>{
+      const cells=fields.map(f=>{
+        if(f==='total')return fm(calc(k,r).tot);
+        if(f==='amount')return fm(r.amount);
+        if(f==='party')return esc((D[M[k].pc].find(x=>x.id===r.party)||{}).name||'');
+        if(f==='project')return esc((D.projects.find(x=>x.id===r.project)||{}).name||'');
+        return esc(r[f]??'');
+      });
+      return `<tr>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+    }).join('')||`<tr><td colspan="${fields.length}">No records found</td></tr>`;
+  };
+
+  const section=(heading,k,fields,labels)=>{
+    return `<div class="card" style="margin-bottom:14px">
+      <h3>${heading}</h3>
+      <div class="sc"><table>
+        <thead><tr>${labels.map(x=>`<th>${x}</th>`).join('')}</tr></thead>
+        <tbody>${rows(k,fields)}</tbody>
+      </table></div>
+      <p><b>Total: ${fm(total(k))}</b></p>
+    </div>`;
+  };
+
+  $('main').innerHTML=`
+    <div class="bar"><h1>Reports</h1></div>
+    ${section('Sales Report','invoices',
+      ['no','date','party','status','total'],
+      ['Invoice No.','Date','Customer','Status','Total'])}
+   ${section('Purchase Report','purchaseorders',
+  ['no','date','party','status','total'],
+  ['PO No.','Date','Supplier','Status','Total'])}
+    ${section('Expense Report','expenses',
+      ['date','project','cat','desc','amount'],
+      ['Date','Project','Category','Description','Amount'])}
+    <div class="card" style="margin-bottom:14px">
+      <h3>Project-wise Costing</h3>
+      <div class="sc"><table>
+        <thead><tr><th>Project</th><th>Budget</th><th>Expenses</th><th>Balance</th></tr></thead>
+        <tbody>
+          ${D.projects.map(p=>{
+            const cost=D.expenses.filter(e=>e.project===p.id)
+              .reduce((s,e)=>s+(+e.amount||0),0);
+            return `<tr>
+              <td>${esc(p.name)}</td>
+              <td>${fm(p.budget)}</td>
+              <td>${fm(cost)}</td>
+              <td>${fm((+p.budget||0)-cost)}</td>
+            </tr>`;
+          }).join('')||'<tr><td colspan="4">No projects found</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>Outstanding Payments</h3>
+      <div class="sc"><table>
+        <thead><tr><th>Invoice No.</th><th>Customer</th><th>Invoice Total</th><th>Received</th><th>Balance</th></tr></thead>
+        <tbody>
+          ${D.invoices.map(r=>{
+            const paid=D.receipts.filter(x=>x.ref===r.no)
+              .reduce((s,x)=>s+(+x.amount||0),0);
+            const amount=calc('invoices',r).tot;
+            const balance=Math.max(0,amount-paid);
+            if(!balance)return '';
+            const customer=D.customers.find(x=>x.id===r.party)||{};
+            return `<tr>
+              <td>${esc(r.no)}</td>
+              <td>${esc(customer.name||'')}</td>
+              <td>${fm(amount)}</td>
+              <td>${fm(paid)}</td>
+              <td>${fm(balance)}</td>
+            </tr>`;
+          }).join('')||'<tr><td colspan="5">No outstanding invoices</td></tr>'}
+        </tbody>
+      </table></div>
+    </div>`;
+}
+
+function settings(){
+  const c=D.co;
+  $('main').innerHTML=`
+    <div class="bar"><h1>Company Settings</h1></div>
+    <form class="card" onsubmit="return saveSettings(event)">
+      <h3>Company Information</h3>
+      <div class="g">
+        <label>Company Name<input name="name" required value="${esc(c.name)}"></label>
+        <label>GSTIN<input name="gstin" value="${esc(c.gstin)}"></label>
+        <label>State<input name="state" list="st" value="${esc(c.state)}"></label>
+        <label>Phone<input name="phone" value="${esc(c.phone)}"></label>
+        <label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
+      </div>
+      <label>Company Address<textarea name="addr" rows="3">${esc(c.addr)}</textarea></label>
+      <p></p>
+      <label>Bank Details<textarea name="bank" rows="4" placeholder="Bank name, account details, IFSC...">${esc(c.bank)}</textarea></label>
+      <p></p>
+      <h3>Document Numbering Settings</h3>
+      <label>Document sequence values (JSON)
+        <textarea name="seq" rows="5">${esc(JSON.stringify(D.seq,null,2))}</textarea>
+      </label>
+      <p style="color:var(--mu)">Edit carefully. These values control the next quotation, invoice and other document numbers.</p>
+      <div class="act">
+        <button class="b" type="submit">Save Settings</button>
+      </div>
+    </form>`;
+}
+
+function saveSettings(e){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  let seq;
+  try{
+    seq=JSON.parse(f.get('seq')||'{}');
+    if(!seq||typeof seq!=='object'||Array.isArray(seq))
+      throw new Error('Sequence must be a JSON object.');
+  }catch(err){
+    toast('Invalid document sequence JSON: '+err.message);
+    return false;
+  }
+
+  D.co={
+    ...D.co,
+    name:f.get('name').trim(),
+    gstin:f.get('gstin').trim(),
+    state:f.get('state').trim(),
+    phone:f.get('phone').trim(),
+    email:f.get('email').trim(),
+    addr:f.get('addr').trim(),
+    bank:f.get('bank').trim()
+  };
+  D.seq=seq;
+  save();
+  toast('Settings saved');
+  settings();
+  return false;
+}
+
 /* ---------- lists ---------- */
 function val(m,c,r){if(c=='no')return r.no;if(c=='_t')return fm(calc(CK,r).tot);if(c=='party')return((D[m.pc].find(x=>x.id==r.party)||{}).name)||'';
 const f=m.f.find(x=>x[0]==c),v=r[c];if(f&&f[2]?.startsWith('sel:')){const o=D[f[2].slice(4)].find(x=>x.id==v);return o?o.name:''}
